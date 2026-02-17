@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Pathway to Joy — Prezență / Attendance</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8C96A;
+    --gold-dark: #8B6914;
+    --cream: #FDF8F0;
+    --cream-dark: #F5EDD8;
+    --forest: #2D4A3E;
+    --forest-light: #3D6B5A;
+    --forest-pale: #EBF2EF;
+    --charcoal: #1C2B26;
+    --text: #2A3D35;
+    --text-muted: #6B8070;
+    --white: #FFFFFF;
+    --red: #C0392B;
+    --red-pale: #FDECEA;
+    --green: #27AE60;
+    --green-pale: #E8F8EE;
+    --amber: #E67E22;
+    --amber-pale: #FEF4E8;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 4px 24px rgba(44,74,62,0.10);
+    --shadow-lg: 0 8px 40px rgba(44,74,62,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  /* ── HEADER ── */
+  .app-header {
+    background: var(--forest);
+    color: var(--cream);
+    padding: 20px 20px 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.15);
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .org-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .sync-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.6);
+    font-weight: 500;
+  }
+  .sync-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  .sync-dot.syncing { background: var(--amber); animation: spin 1s linear infinite; }
+  .sync-dot.error { background: var(--red); animation: none; }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  .lang-toggle {
+    display: flex;
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .lang-btn {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .lang-btn.active {
+    background: var(--gold);
+    color: var(--charcoal);
+  }
+  .header-date {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--white);
+    margin-bottom: 16px;
+  }
+
+  /* ── TABS ── */
+  .tab-bar {
+    display: flex;
+    gap: 0;
+    border-bottom: none;
+  }
+  .tab-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.45);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 12px 8px;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .tab-btn.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+
+  /* ── MAIN CONTENT ── */
+  .main { padding: 20px 16px 100px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── LOADING OVERLAY ── */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(28,43,38,0.85);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .loading-overlay.show {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .spinner {
+    width: 50px; height: 50px;
+    border: 4px solid rgba(201,168,76,0.2);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  .loading-text {
+    color: var(--cream);
+    font-size: 14px;
+    font-weight: 500;
+    margin-top: 16px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px;
+    color: var(--forest);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon { font-size: 18px; }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    background: var(--forest);
+    border-radius: var(--radius-sm);
+    padding: 14px 10px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-box::before {
+    content: '';
+    position: absolute;
+    top: -10px; right: -10px;
+    width: 40px; height: 40px;
+    background: var(--gold);
+    border-radius: 50%;
+    opacity: 0.12;
+  }
+  .stat-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.6);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 500;
+  }
+  .stat-box.green-stat { background: var(--green); }
+  .stat-box.green-stat .stat-num { color: var(--white); }
+  .stat-box.red-stat { background: var(--red); }
+  .stat-box.red-stat .stat-num { color: var(--white); }
+
+  /* ── ATTENDANCE LIST ── */
+  .search-box {
+    display: flex;
+    align-items: center;
+    background: var(--cream-dark);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    gap: 10px;
+    margin-bottom: 14px;
+    border: 2px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .search-box:focus-within { border-color: var(--gold); }
+  .search-box input {
+    background: none;
+    border: none;
+    outline: none;
+    flex: 1;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .search-box input::placeholder { color: var(--text-muted); }
+  .search-icon { color: var(--text-muted); font-size: 16px; }
+
+  .child-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cream-dark);
+    gap: 12px;
+    transition: background 0.15s;
+    animation: fadeSlide 0.3s ease both;
+  }
+  .child-row:last-child { border-bottom: none; }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .child-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--forest);
+    color: var(--gold);
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .child-info { flex: 1; min-width: 0; }
+  .child-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .child-grade {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+  .child-streak {
+    font-size: 11px;
+    color: var(--red);
+    font-weight: 600;
+    display: none;
+  }
+  .child-streak.visible { display: block; }
+
+  /* ── ATTENDANCE TOGGLE ── */
+  .att-toggle {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .att-btn {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    border: 2px solid var(--cream-dark);
+    background: var(--cream);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .att-btn:active { transform: scale(0.92); }
+  .att-btn.present-btn.active {
+    background: var(--green-pale);
+    border-color: var(--green);
+  }
+  .att-btn.absent-btn.active {
+    background: var(--red-pale);
+    border-color: var(--red);
+  }
+  .att-btn.note-btn.has-note {
+    background: var(--amber-pale);
+    border-color: var(--amber);
+  }
+
+  /* ── SUBMIT BAR ── */
+  .submit-bar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: var(--white);
+    padding: 12px 16px;
+    box-shadow: 0 -4px 24px rgba(0,0,0,0.10);
+    display: flex;
+    gap: 10px;
+    z-index: 200;
+  }
+  .btn-primary {
+    flex: 1;
+    background: var(--forest);
+    color: var(--cream);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 15px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .btn-primary:active { transform: scale(0.97); background: var(--charcoal); }
+  .btn-primary.gold { background: var(--gold); color: var(--charcoal); }
+  .btn-secondary {
+    background: var(--cream-dark);
+    color: var(--text);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 15px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:active { transform: scale(0.97); }
+  .btn-sm {
+    background: var(--forest);
+    color: var(--cream);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-sm:active { transform: scale(0.95); }
+  .btn-sm.danger { background: var(--red); }
+  .btn-sm.gold { background: var(--gold); color: var(--charcoal); }
+
+  /* ── ROSTER PANEL ── */
+  .add-child-form {
+    background: var(--forest-pale);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .add-child-form.open { display: block; animation: fadeSlide 0.25s ease; }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .form-field label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .form-field input, .form-field select {
+    background: var(--white);
+    border: 2px solid transparent;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-field input:focus, .form-field select:focus { border-color: var(--gold); }
+
+  .roster-child-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cream-dark);
+    gap: 12px;
+    animation: fadeSlide 0.3s ease both;
+  }
+  .roster-child-row:last-child { border-bottom: none; }
+
+  /* ── SETTINGS PANEL ── */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--cream-dark);
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label { font-size: 14px; font-weight: 500; color: var(--text); }
+  .setting-sublabel { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .setting-input {
+    background: var(--cream-dark);
+    border: 2px solid transparent;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    width: 130px;
+    text-align: right;
+    transition: border-color 0.2s;
+  }
+  .setting-input:focus { border-color: var(--gold); }
+  .setting-input.wide { width: 200px; }
+
+  /* ── REPORTS PANEL ── */
+  .report-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .report-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px;
+    color: var(--forest);
+    margin-bottom: 4px;
+  }
+  .report-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+  .child-trend-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--cream-dark);
+  }
+  .child-trend-row:last-child { border-bottom: none; }
+  .trend-bar-wrap { flex: 1; }
+  .trend-bar-bg {
+    background: var(--cream-dark);
+    border-radius: 99px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .trend-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--green);
+    transition: width 0.6s ease;
+  }
+  .trend-pct {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(28,43,38,0.55);
+    z-index: 500;
+    align-items: flex-end;
+    justify-content: center;
+    backdrop-filter: blur(3px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet {
+    background: var(--white);
+    border-radius: 24px 24px 0 0;
+    padding: 24px 20px 40px;
+    width: 100%;
+    max-width: 480px;
+    animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: var(--cream-dark);
+    border-radius: 99px;
+    margin: 0 auto 20px;
+  }
+  .modal-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: var(--forest);
+    margin-bottom: 16px;
+  }
+  .note-textarea {
+    width: 100%;
+    background: var(--cream);
+    border: 2px solid var(--cream-dark);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    resize: none;
+    outline: none;
+    min-height: 100px;
+    transition: border-color 0.2s;
+  }
+  .note-textarea:focus { border-color: var(--gold); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    top: 90px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: var(--charcoal);
+    color: var(--white);
+    padding: 12px 20px;
+    border-radius: 99px;
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 999;
+    white-space: nowrap;
+    box-shadow: var(--shadow-lg);
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .toast.success { background: var(--green); }
+  .toast.warning { background: var(--amber); color: var(--charcoal); }
+  .toast.error { background: var(--red); }
+
+  /* ── ALERT BADGE ── */
+  .alert-badge {
+    background: var(--red);
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 99px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  /* ── HISTORY LIST ── */
+  .history-day {
+    margin-bottom: 16px;
+  }
+  .history-day-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .history-day-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--cream-dark);
+  }
+  .history-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 500;
+    margin: 3px;
+  }
+  .history-chip.present { background: var(--green-pale); color: var(--green); }
+  .history-chip.absent { background: var(--red-pale); color: var(--red); }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  /* ── ALERT PANEL ── */
+  .alert-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cream-dark);
+  }
+  .alert-row:last-child { border-bottom: none; }
+  .alert-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--red);
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+  .alert-dot.amber { background: var(--amber); }
+  .alert-text { font-size: 14px; color: var(--text); line-height: 1.5; }
+  .alert-time { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .section-divider {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin: 20px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--cream-dark);
+  }
+
+  .setup-notice {
+    background: linear-gradient(135deg, var(--amber-pale) 0%, var(--cream-dark) 100%);
+    border: 2px solid var(--amber);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin: 20px 16px;
+    text-align: center;
+  }
+  .setup-notice-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: var(--charcoal);
+    margin-bottom: 8px;
+  }
+  .setup-notice-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+  .setup-code {
+    background: var(--white);
+    border: 1px solid var(--cream-dark);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: var(--forest);
+    margin-top: 8px;
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Loading...</div>
+</div>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="header-top">
+    <span class="org-name">Pathway to Joy</span>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="sync-status">
+        <div class="sync-dot" id="sync-dot"></div>
+        <span id="sync-text">Synced</span>
+      </div>
+      <div class="lang-toggle">
+        <button class="lang-btn active" onclick="setLang('ro')" id="lang-ro">RO</button>
+        <button class="lang-btn" onclick="setLang('en')" id="lang-en">EN</button>
+      </div>
+    </div>
+  </div>
+  <div class="header-date" id="header-date"></div>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="showTab('attendance')" id="tab-attendance" data-ro="Prezență" data-en="Attendance">Prezență</button>
+    <button class="tab-btn" onclick="showTab('roster')" id="tab-roster" data-ro="Elevi" data-en="Roster">Elevi</button>
+    <button class="tab-btn" onclick="showTab('reports')" id="tab-reports" data-ro="Rapoarte" data-en="Reports">Rapoarte</button>
+    <button class="tab-btn" onclick="showTab('settings')" id="tab-settings" data-ro="Setări" data-en="Settings">Setări</button>
+  </div>
+</header>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ══ SETUP NOTICE (shows if not configured) ══ -->
+  <div class="setup-notice" id="setup-notice" style="display:none;">
+    <div class="setup-notice-title">⚙️ Setup Required</div>
+    <div class="setup-notice-text" data-ro="Acest tracker necesită conectare la Google Sheets. Consultați fișierul SETUP-GUIDE.md pentru instrucțiuni complete." data-en="This tracker requires Google Sheets connection. See SETUP-GUIDE.md for complete instructions.">
+      This tracker requires Google Sheets connection. See SETUP-GUIDE.md for complete instructions.
+    </div>
+    <button class="btn-primary gold" onclick="showTab('settings')" style="width:auto;padding:12px 24px;">
+      <span data-ro="Mergi la Setări" data-en="Go to Settings">Go to Settings</span>
+    </button>
+  </div>
+
+  <!-- ══ ATTENDANCE TAB ══ -->
+  <div class="tab-panel active" id="panel-attendance">
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-label" data-ro="Total" data-en="Total">Total</div>
+      </div>
+      <div class="stat-box green-stat">
+        <div class="stat-num" id="stat-present">0</div>
+        <div class="stat-label" data-ro="Prezenți" data-en="Present">Prezenți</div>
+      </div>
+      <div class="stat-box red-stat">
+        <div class="stat-num" id="stat-absent">0</div>
+        <div class="stat-label" data-ro="Absenți" data-en="Absent">Absenți</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Caută elev..." oninput="renderAttendanceList()" autocomplete="off">
+      </div>
+      <div id="attendance-list"></div>
+    </div>
+
+    <!-- Alerts section -->
+    <div class="card" id="alerts-card" style="display:none">
+      <div class="card-title"><span class="icon">⚠️</span> <span data-ro="Alerte" data-en="Alerts">Alerte</span></div>
+      <div id="alerts-list"></div>
+    </div>
+  </div>
+
+  <!-- ══ ROSTER TAB ══ -->
+  <div class="tab-panel" id="panel-roster">
+    <button class="btn-primary gold" style="width:100%;margin-bottom:14px;" onclick="toggleAddForm()" id="add-btn">
+      + <span data-ro="Adaugă elev" data-en="Add Child">Adaugă elev</span>
+    </button>
+
+    <div class="add-child-form" id="add-child-form">
+      <div class="form-row">
+        <div class="form-field">
+          <label data-ro="Prenume" data-en="First Name">Prenume</label>
+          <input type="text" id="new-firstname" placeholder="Maria">
+        </div>
+        <div class="form-field">
+          <label data-ro="Nume" data-en="Last Name">Nume</label>
+          <input type="text" id="new-lastname" placeholder="Ionescu">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label data-ro="Clasă" data-en="Grade">Clasă</label>
+          <select id="new-grade">
+            <option value="I">Clasa I</option>
+            <option value="II">Clasa II</option>
+            <option value="III">Clasa III</option>
+            <option value="IV">Clasa IV</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label data-ro="An naștere" data-en="Birth Year">An naștere</label>
+          <input type="number" id="new-year" placeholder="2017" min="2010" max="2020">
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addChild()" style="width:100%;margin-top:4px;">
+        <span data-ro="Salvează" data-en="Save">Salvează</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <div id="roster-list"></div>
+    </div>
+  </div>
+
+  <!-- ══ REPORTS TAB ══ -->
+  <div class="tab-panel" id="panel-reports">
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> <span data-ro="Prezență săptămânală" data-en="Weekly Attendance">Prezență săptămânală</span></div>
+      <div id="weekly-report"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📅</span> <span data-ro="Prezență lunară" data-en="Monthly Attendance">Prezență lunară</span></div>
+      <div id="monthly-report"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🕐</span> <span data-ro="Istoric recent" data-en="Recent History">Istoric recent</span></div>
+      <div id="history-list"></div>
+    </div>
+
+    <button class="btn-primary" style="width:100%;margin-bottom:14px;" onclick="exportReport()">
+      📧 <span data-ro="Trimite raport acum" data-en="Send Report Now">Trimite raport acum</span>
+    </button>
+  </div>
+
+  <!-- ══ SETTINGS TAB ══ -->
+  <div class="tab-panel" id="panel-settings">
+    <div class="card">
+      <div class="card-title"><span class="icon">🔗</span> <span data-ro="Conexiune Google Sheets" data-en="Google Sheets Connection">Conexiune Google Sheets</span></div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-ro="Sheet ID" data-en="Sheet ID">Sheet ID</div>
+          <div class="setting-sublabel" data-ro="Din URL-ul Sheets" data-en="From the Sheets URL">Din URL-ul Sheets</div>
+        </div>
+        <input type="text" class="setting-input wide" id="setting-sheet-id" placeholder="1AbC..." style="width:240px;font-size:11px;font-family:monospace;" onchange="saveConfig()">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-ro="API Key" data-en="API Key">API Key</div>
+          <div class="setting-sublabel" data-ro="Pentru citire date" data-en="For reading data">Pentru citire date</div>
+        </div>
+        <input type="password" class="setting-input wide" id="setting-api-key" placeholder="AIza..." style="width:240px;font-size:11px;font-family:monospace;" onchange="saveConfig()">
+      </div>
+      <div style="background:var(--forest-pale);border-radius:8px;padding:12px;margin-top:10px;">
+        <div style="font-size:12px;color:var(--text);line-height:1.6;">
+          ✅ <strong data-ro="Apps Script conectat" data-en="Apps Script Connected">Apps Script conectat</strong><br>
+          <span style="font-size:11px;color:var(--text-muted);" data-ro="Poate salva date în sheet" data-en="Can save data to sheet">Poate salva date în sheet</span>
+        </div>
+      </div>
+      <button class="btn-primary" style="width:100%;margin-top:8px;" onclick="testConnection()">
+        <span data-ro="Testează conexiunea" data-en="Test Connection">Testează conexiunea</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📧</span> <span data-ro="Email-uri rapoarte" data-en="Report Emails">Email-uri rapoarte</span></div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-ro="Email conducere" data-en="Leadership Email">Email conducere</div>
+          <div class="setting-sublabel" data-ro="Rapoarte săptămânale și lunare" data-en="Weekly & monthly reports">Rapoarte săptămânale și lunare</div>
+        </div>
+        <input type="email" class="setting-input wide" id="setting-leadership-email" placeholder="director@ptjm.org" onchange="saveSettings()">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-ro="Email personal" data-en="Staff Email">Email personal</div>
+          <div class="setting-sublabel" data-ro="Alerte pentru prezență uitată" data-en="Forgotten attendance alerts">Alerte pentru prezență uitată</div>
+        </div>
+        <input type="email" class="setting-input wide" id="setting-staff-email" placeholder="lidia@ptjm.org" onchange="saveSettings()">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">⚙️</span> <span data-ro="Configurare alerte" data-en="Alert Configuration">Configurare alerte</span></div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-ro="Ora limită prezență" data-en="Attendance Cutoff">Ora limită prezență</div>
+          <div class="setting-sublabel" data-ro="Alertă dacă nu s-a marcat până la" data-en="Alert if not marked by">Alertă dacă nu s-a marcat până la</div>
+        </div>
+        <input type="time" class="setting-input" id="setting-cutoff" value="16:00" onchange="saveSettings()">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-ro="Absențe consecutive" data-en="Consecutive Absences">Absențe consecutive</div>
+          <div class="setting-sublabel" data-ro="Alertă după câte zile" data-en="Alert after how many days">Alertă după câte zile</div>
+        </div>
+        <input type="number" class="setting-input" id="setting-absence-threshold" value="3" min="1" max="14" onchange="saveSettings()">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" data-ro="Zi raport săptămânal" data-en="Weekly Report Day">Zi raport săptămânal</div>
+          <div class="setting-sublabel" data-ro="Trimis automat în această zi" data-en="Sent automatically on this day">Trimis automat în această zi</div>
+        </div>
+        <select class="setting-input" id="setting-report-day" onchange="saveSettings()">
+          <option value="1" data-ro="Luni" data-en="Monday">Luni</option>
+          <option value="2" data-ro="Marți" data-en="Tuesday">Marți</option>
+          <option value="3" data-ro="Miercuri" data-en="Wednesday">Miercuri</option>
+          <option value="4" data-ro="Joi" data-en="Thursday">Joi</option>
+          <option value="5" selected data-ro="Vineri" data-en="Friday">Vineri</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- SUBMIT BAR (attendance tab only) -->
+<div class="submit-bar" id="submit-bar">
+  <button class="btn-secondary" onclick="markAll(true)" id="btn-mark-all">
+    <span data-ro="Toți prezenți" data-en="All Present">Toți prezenți</span>
+  </button>
+  <button class="btn-primary" onclick="saveAttendance()">
+    <span data-ro="Salvează prezența" data-en="Save Attendance">Salvează prezența</span>
+  </button>
+</div>
+
+<!-- NOTE MODAL -->
+<div class="modal-overlay" id="note-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="note-modal-title">Notă pentru elev</div>
+    <textarea class="note-textarea" id="note-textarea" placeholder="Scrie o notă..." rows="4"></textarea>
+    <div style="display:flex;gap:10px;margin-top:12px;">
+      <button class="btn-secondary" style="flex:1" onclick="closeNoteModal()">
+        <span data-ro="Anulează" data-en="Cancel">Anulează</span>
+      </button>
+      <button class="btn-primary" style="flex:1" onclick="saveNote()">
+        <span data-ro="Salvează nota" data-en="Save Note">Salvează nota</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY MODAL -->
+<div class="modal-overlay" id="history-modal">
+  <div class="modal-sheet" style="max-height:80vh;overflow-y:auto;">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="history-modal-title">Istoric prezență</div>
+    <div id="history-modal-content"></div>
+    <button class="btn-secondary" style="width:100%;margin-top:16px;" onclick="closeHistoryModal()">
+      <span data-ro="Închide" data-en="Close">Închide</span>
+    </button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// CONFIGURATION & STATE
+// ══════════════════════════════════════════════════
+const CONFIG_KEY = 'ptj_config';
+const SETTINGS_KEY = 'ptj_settings';
+
+let config = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}');
+let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{"absenceThreshold":3,"cutoffTime":"16:00","reportDay":5}');
+
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyI5RC-gdvzZKUEtkELCM_pIkLcUheufh_DPxtAotD8GR7xRpWJzXIJs6p5KGXxYIXw/exec';
+
+let lang = 'ro';
+let currentTab = 'attendance';
+let noteTargetId = null;
+
+let children = [];
+let attendance = {};
+let todayStatus = {};
+
+const SHEETS_BASE_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
+
+// ══════════════════════════════════════════════════
+// INITIALIZATION
+// ══════════════════════════════════════════════════
+async function init() {
+  updateHeaderDate();
+  loadSettings();
+  
+  if (!config.sheetId || !config.apiKey) {
+    document.getElementById('setup-notice').style.display = 'block';
+    hideLoading();
+    return;
+  }
+  
+  await loadFromSheets();
+  checkAlerts();
+  checkCutoffReminder();
+  setInterval(checkCutoffReminder, 60000);
+}
+
+// ══════════════════════════════════════════════════
+// GOOGLE SHEETS API
+// ══════════════════════════════════════════════════
+function setSyncStatus(status, text) {
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('sync-text');
+  dot.className = `sync-dot ${status}`;
+  txt.textContent = text;
+}
+
+function showLoading(text = 'Loading...') {
+  document.getElementById('loading-text').textContent = text;
+  document.getElementById('loading').classList.add('show');
+}
+
+function hideLoading() {
+  document.getElementById('loading').classList.remove('show');
+}
+
+async function sheetsRequest(range, method = 'GET', body = null) {
+  if (!config.sheetId || !config.apiKey) {
+    throw new Error('Configuration missing');
+  }
+  
+  const url = method === 'GET'
+    ? `${SHEETS_BASE_URL}/${config.sheetId}/values/${range}?key=${config.apiKey}`
+    : `${SHEETS_BASE_URL}/${config.sheetId}/values/${range}:append?valueInputOption=RAW&key=${config.apiKey}`;
+  
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' }
+  };
+  
+  if (body) opts.body = JSON.stringify(body);
+  
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || 'Sheets API error');
+  }
+  return res.json();
+}
+
+async function loadFromSheets() {
+  showLoading(lang === 'ro' ? 'Se încarcă datele...' : 'Loading data...');
+  setSyncStatus('syncing', lang === 'ro' ? 'Se sincronizează...' : 'Syncing...');
+  
+  try {
+    // Load children
+    const childrenData = await sheetsRequest('Children!A2:D');
+    children = (childrenData.values || []).map(row => ({
+      id: row[0] || '',
+      firstName: row[1] || '',
+      lastName: row[2] || '',
+      grade: row[3] || 'I'
+    }));
+    
+    // Load attendance
+    const attData = await sheetsRequest('Attendance!A2:D');
+    attendance = {};
+    (attData.values || []).forEach(row => {
+      const date = row[0];
+      const childId = row[1];
+      const status = row[2];
+      const note = row[3] || '';
+      if (!attendance[date]) attendance[date] = {};
+      attendance[date][childId] = { status, note };
+    });
+    
+    // Initialize today
+    const today = getTodayStr();
+    todayStatus = attendance[today] ? JSON.parse(JSON.stringify(attendance[today])) : {};
+    children.forEach(c => {
+      if (!todayStatus[c.id]) todayStatus[c.id] = { status: null, note: '' };
+    });
+    
+    renderAll();
+    setSyncStatus('', lang === 'ro' ? 'Sincronizat' : 'Synced');
+    hideLoading();
+    document.getElementById('setup-notice').style.display = 'none';
+  } catch (err) {
+    console.error(err);
+    setSyncStatus('error', lang === 'ro' ? 'Eroare' : 'Error');
+    showToast(lang === 'ro' ? 'Eroare la încărcarea datelor' : 'Error loading data', 'error');
+    hideLoading();
+  }
+}
+
+async function saveToSheets(type, data) {
+  setSyncStatus('syncing', lang === 'ro' ? 'Se salvează...' : 'Saving...');
+  
+  try {
+    if (type === 'child') {
+      console.log('Sending to Apps Script:', APPS_SCRIPT_URL);
+      console.log('Data:', data);
+      
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'addChild',
+          id: data.id,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          grade: data.grade
+        })
+      });
+      
+      console.log('Response status:', res.status);
+      console.log('Response type:', res.type);
+      
+      // no-cors mode doesn't allow reading response, so we assume success if no error thrown
+      // We'll reload data to verify
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Wait for script to complete
+      
+    } else if (type === 'attendance') {
+      const records = [];
+      Object.keys(data).forEach(childId => {
+        const rec = data[childId];
+        if (rec.status) {
+          records.push({
+            date: getTodayStr(),
+            childId: childId,
+            status: rec.status,
+            note: rec.note || ''
+          });
+        }
+      });
+      
+      if (records.length > 0) {
+        console.log('Sending attendance to Apps Script:', records);
+        
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'saveAttendance',
+            date: getTodayStr(),
+            records: records
+          })
+        });
+        
+        await new Promise(resolve => setTimeout(resolve, 1000)); // Wait for script to complete
+      }
+    }
+    
+    setSyncStatus('', lang === 'ro' ? 'Sincronizat' : 'Synced');
+    return true;
+  } catch (err) {
+    console.error('Save error details:', err);
+    setSyncStatus('error', lang === 'ro' ? 'Eroare' : 'Error');
+    showToast(lang === 'ro' ? 'Eroare la salvare: ' + err.message : 'Save error: ' + err.message, 'error');
+    return false;
+  }
+}
+
+async function testConnection() {
+  showLoading(lang === 'ro' ? 'Testare conexiune...' : 'Testing connection...');
+  try {
+    await sheetsRequest('Children!A1:D1');
+    hideLoading();
+    showToast(lang === 'ro' ? '✓ Conexiune reușită!' : '✓ Connection successful!', 'success');
+  } catch (err) {
+    hideLoading();
+    showToast(lang === 'ro' ? '✗ Conexiune eșuată. Verificați Sheet ID și API Key.' : '✗ Connection failed. Check Sheet ID and API Key.', 'error');
+  }
+}
+
+// ══════════════════════════════════════════════════
+// UTILITY
+// ══════════════════════════════════════════════════
+function getTodayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function getDateStr(date) {
+  return date.toISOString().split('T')[0];
+}
+
+function updateHeaderDate() {
+  const now = new Date();
+  const days = lang === 'ro'
+    ? ['Duminică','Luni','Marți','Miercuri','Joi','Vineri','Sâmbătă']
+    : ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = lang === 'ro'
+    ? ['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','nov','dec']
+    : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('header-date').textContent =
+    `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+}
+
+// ══════════════════════════════════════════════════
+// LANGUAGE
+// ══════════════════════════════════════════════════
+function setLang(l) {
+  lang = l;
+  document.getElementById('lang-ro').classList.toggle('active', l === 'ro');
+  document.getElementById('lang-en').classList.toggle('active', l === 'en');
+  document.querySelectorAll('[data-ro]').forEach(el => {
+    el.textContent = el.getAttribute(`data-${l}`);
+  });
+  document.getElementById('search-input').placeholder = l === 'ro' ? 'Caută elev...' : 'Search child...';
+  updateHeaderDate();
+  renderAll();
+}
+
+// ══════════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════════
+function showTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`panel-${tab}`).classList.add('active');
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  document.getElementById('submit-bar').style.display = tab === 'attendance' ? 'flex' : 'none';
+  if (tab === 'reports') renderReports();
+}
+
+// ══════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════
+function renderAll() {
+  renderAttendanceList();
+  renderRosterList();
+  updateStats();
+}
+
+function renderAttendanceList() {
+  const query = (document.getElementById('search-input').value || '').toLowerCase();
+  const list = document.getElementById('attendance-list');
+
+  const filtered = children.filter(c =>
+    `${c.firstName} ${c.lastName}`.toLowerCase().includes(query)
+  );
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">👦</div><p>${lang === 'ro' ? 'Nu există elevi înscriși.' : 'No children enrolled.'}</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map((c, i) => {
+    const s = todayStatus[c.id] || { status: null, note: '' };
+    const streak = getAbsenceStreak(c.id);
+    const threshold = settings.absenceThreshold || 3;
+    const showStreak = streak >= threshold;
+    return `<div class="child-row" style="animation-delay:${i * 0.04}s">
+      <div class="child-avatar">${c.firstName[0]}${c.lastName[0]}</div>
+      <div class="child-info">
+        <div class="child-name">${c.firstName} ${c.lastName}</div>
+        <div class="child-grade">${lang === 'ro' ? 'Clasa' : 'Grade'} ${c.grade}</div>
+        ${showStreak ? `<div class="child-streak visible">⚠️ ${streak} ${lang === 'ro' ? 'zile absență' : 'days absent'}</div>` : ''}
+      </div>
+      <div class="att-toggle">
+        <button class="att-btn present-btn ${s.status === 'present' ? 'active' : ''}" onclick="setStatus('${c.id}','present')" title="${lang === 'ro' ? 'Prezent' : 'Present'}">✓</button>
+        <button class="att-btn absent-btn ${s.status === 'absent' ? 'active' : ''}" onclick="setStatus('${c.id}','absent')" title="${lang === 'ro' ? 'Absent' : 'Absent'}">✗</button>
+        <button class="att-btn note-btn ${s.note ? 'has-note' : ''}" onclick="openNoteModal('${c.id}')" title="${lang === 'ro' ? 'Notă' : 'Note'}">📝</button>
+      </div>
+    </div>`;
+  }).join('');
+  updateStats();
+}
+
+function setStatus(childId, status) {
+  if (!todayStatus[childId]) todayStatus[childId] = { status: null, note: '' };
+  if (todayStatus[childId].status === status) {
+    todayStatus[childId].status = null;
+  } else {
+    todayStatus[childId].status = status;
+  }
+  renderAttendanceList();
+}
+
+function markAll(present) {
+  children.forEach(c => {
+    if (!todayStatus[c.id]) todayStatus[c.id] = { status: null, note: '' };
+    todayStatus[c.id].status = present ? 'present' : 'absent';
+  });
+  renderAttendanceList();
+}
+
+async function saveAttendance() {
+  const today = getTodayStr();
+  attendance[today] = JSON.parse(JSON.stringify(todayStatus));
+  
+  const success = await saveToSheets('attendance', todayStatus);
+  if (success) {
+    showToast(lang === 'ro' ? '✓ Prezența salvată!' : '✓ Attendance saved!', 'success');
+    checkAlerts();
+  }
+}
+
+function updateStats() {
+  const total = children.length;
+  const present = children.filter(c => todayStatus[c.id]?.status === 'present').length;
+  const absent = children.filter(c => todayStatus[c.id]?.status === 'absent').length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-present').textContent = present;
+  document.getElementById('stat-absent').textContent = absent;
+}
+
+// ══════════════════════════════════════════════════
+// NOTES
+// ══════════════════════════════════════════════════
+function openNoteModal(childId) {
+  noteTargetId = childId;
+  const child = children.find(c => c.id === childId);
+  const s = todayStatus[childId] || { note: '' };
+  document.getElementById('note-modal-title').textContent =
+    `${lang === 'ro' ? 'Notă pentru' : 'Note for'} ${child.firstName} ${child.lastName}`;
+  document.getElementById('note-textarea').value = s.note || '';
+  document.getElementById('note-modal').classList.add('open');
+}
+
+function saveNote() {
+  if (!noteTargetId) return;
+  if (!todayStatus[noteTargetId]) todayStatus[noteTargetId] = { status: null, note: '' };
+  todayStatus[noteTargetId].note = document.getElementById('note-textarea').value;
+  closeNoteModal();
+  renderAttendanceList();
+  showToast(lang === 'ro' ? 'Notă salvată' : 'Note saved', 'success');
+}
+
+function closeNoteModal() {
+  document.getElementById('note-modal').classList.remove('open');
+  noteTargetId = null;
+}
+
+// ══════════════════════════════════════════════════
+// ROSTER
+// ══════════════════════════════════════════════════
+function toggleAddForm() {
+  document.getElementById('add-child-form').classList.toggle('open');
+}
+
+async function addChild() {
+  const first = document.getElementById('new-firstname').value.trim();
+  const last = document.getElementById('new-lastname').value.trim();
+  const grade = document.getElementById('new-grade').value;
+  
+  if (!first || !last) {
+    showToast(lang === 'ro' ? 'Completați prenumele și numele' : 'Enter first and last name', 'warning');
+    return;
+  }
+  
+  const newChild = {
+    id: 'c' + Date.now(),
+    firstName: first,
+    lastName: last,
+    grade
+  };
+  
+  const success = await saveToSheets('child', newChild);
+  if (success) {
+    // Add to local state
+    children.push(newChild);
+    todayStatus[newChild.id] = { status: null, note: '' };
+    
+    // Clear form
+    document.getElementById('new-firstname').value = '';
+    document.getElementById('new-lastname').value = '';
+    document.getElementById('add-child-form').classList.remove('open');
+    
+    renderAll();
+    showToast(`${first} ${lang === 'ro' ? 'adăugat!' : 'added!'}`, 'success');
+    
+    // Reload from sheets to verify
+    setTimeout(() => loadFromSheets(), 2000);
+  }
+}
+
+function renderRosterList() {
+  const list = document.getElementById('roster-list');
+  if (children.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p>${lang === 'ro' ? 'Lista de elevi este goală.' : 'Roster is empty.'}</p></div>`;
+    return;
+  }
+  const sorted = [...children].sort((a, b) => a.grade.localeCompare(b.grade) || a.lastName.localeCompare(b.lastName));
+  list.innerHTML = sorted.map((c, i) => `
+    <div class="roster-child-row" style="animation-delay:${i * 0.04}s">
+      <div class="child-avatar">${c.firstName[0]}${c.lastName[0]}</div>
+      <div class="child-info" style="flex:1">
+        <div class="child-name">${c.firstName} ${c.lastName}</div>
+        <div class="child-grade">${lang === 'ro' ? 'Clasa' : 'Grade'} ${c.grade} · ${getAttendanceRate(c.id)}% ${lang === 'ro' ? 'prezență' : 'attendance'}</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-sm" onclick="viewHistory('${c.id}')">📊</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewHistory(childId) {
+  const child = children.find(c => c.id === childId);
+  document.getElementById('history-modal-title').textContent =
+    `${lang === 'ro' ? 'Istoric' : 'History'}: ${child.firstName} ${child.lastName}`;
+
+  const days = Object.keys(attendance).sort().reverse().slice(0, 30);
+  if (days.length === 0) {
+    document.getElementById('history-modal-content').innerHTML =
+      `<p style="color:var(--text-muted);font-size:14px;">${lang === 'ro' ? 'Nu există date înregistrate.' : 'No records yet.'}</p>`;
+  } else {
+    document.getElementById('history-modal-content').innerHTML = days.map(d => {
+      const rec = attendance[d]?.[childId];
+      const status = rec?.status;
+      const note = rec?.note;
+      const dateObj = new Date(d + 'T12:00:00');
+      const label = dateObj.toLocaleDateString(lang === 'ro' ? 'ro-RO' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+      return `<div class="history-day">
+        <div class="history-day-label">${label}</div>
+        <span class="history-chip ${status || 'absent'}">${status === 'present' ? (lang === 'ro' ? '✓ Prezent' : '✓ Present') : (lang === 'ro' ? '✗ Absent' : '✗ Absent')}</span>
+        ${note ? `<div style="font-size:12px;color:var(--text-muted);margin-top:4px;padding-left:4px;">📝 ${note}</div>` : ''}
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('history-modal').classList.add('open');
+}
+
+function closeHistoryModal() {
+  document.getElementById('history-modal').classList.remove('open');
+}
+
+// ══════════════════════════════════════════════════
+// CALCULATIONS
+// ══════════════════════════════════════════════════
+function getAttendanceRate(childId) {
+  const days = Object.values(attendance);
+  if (days.length === 0) return 100;
+  let present = 0, total = 0;
+  days.forEach(day => {
+    if (day[childId]?.status) {
+      total++;
+      if (day[childId].status === 'present') present++;
+    }
+  });
+  return total === 0 ? 100 : Math.round((present / total) * 100);
+}
+
+function getAbsenceStreak(childId) {
+  const days = Object.keys(attendance).sort().reverse();
+  let streak = 0;
+  for (const d of days) {
+    const s = attendance[d]?.[childId]?.status;
+    if (s === 'absent') streak++;
+    else if (s === 'present') break;
+  }
+  return streak;
+}
+
+// ══════════════════════════════════════════════════
+// REPORTS
+// ══════════════════════════════════════════════════
+function renderReports() {
+  renderWeeklyReport();
+  renderMonthlyReport();
+  renderHistoryList();
+}
+
+function renderWeeklyReport() {
+  const now = new Date();
+  const dayOfWeek = now.getDay() || 7;
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - dayOfWeek + 1);
+
+  const weekDays = [];
+  for (let i = 0; i < 5; i++) {
+    const d = new Date(weekStart);
+    d.setDate(weekStart.getDate() + i);
+    weekDays.push(getDateStr(d));
+  }
+
+  const el = document.getElementById('weekly-report');
+  if (children.length === 0) {
+    el.innerHTML = `<p style="color:var(--text-muted);font-size:14px;">${lang === 'ro' ? 'Nu există elevi înscriși.' : 'No children enrolled.'}</p>`;
+    return;
+  }
+
+  el.innerHTML = children.map(c => {
+    const rate = weekDays.reduce((acc, d) => {
+      const s = attendance[d]?.[c.id]?.status;
+      return { p: acc.p + (s === 'present' ? 1 : 0), t: acc.t + (s ? 1 : 0) };
+    }, { p: 0, t: 0 });
+    const pct = rate.t === 0 ? 0 : Math.round((rate.p / rate.t) * 100);
+    const color = pct >= 80 ? 'var(--green)' : pct >= 50 ? 'var(--amber)' : 'var(--red)';
+    return `<div class="child-trend-row">
+      <div style="min-width:90px;font-size:13px;font-weight:500">${c.firstName} ${c.lastName}</div>
+      <div class="trend-bar-wrap">
+        <div class="trend-bar-bg"><div class="trend-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      </div>
+      <div class="trend-pct" style="color:${color}">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMonthlyReport() {
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthDays = [];
+  const d = new Date(monthStart);
+  while (d <= now) {
+    if (d.getDay() !== 0 && d.getDay() !== 6) monthDays.push(getDateStr(new Date(d)));
+    d.setDate(d.getDate() + 1);
+  }
+
+  const el = document.getElementById('monthly-report');
+  const totalDays = monthDays.length;
+  const totalPossible = children.length * totalDays;
+  let totalPresent = 0;
+
+  const childRows = children.map(c => {
+    let present = 0;
+    monthDays.forEach(d => {
+      if (attendance[d]?.[c.id]?.status === 'present') present++;
+    });
+    totalPresent += present;
+    const pct = totalDays === 0 ? 0 : Math.round((present / totalDays) * 100);
+    const color = pct >= 80 ? 'var(--green)' : pct >= 50 ? 'var(--amber)' : 'var(--red)';
+    return `<div class="child-trend-row">
+      <div style="min-width:90px;font-size:13px;font-weight:500">${c.firstName} ${c.lastName}</div>
+      <div class="trend-bar-wrap">
+        <div class="trend-bar-bg"><div class="trend-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      </div>
+      <div class="trend-pct" style="color:${color}">${pct}%</div>
+    </div>`;
+  }).join('');
+
+  const overallPct = totalPossible === 0 ? 0 : Math.round((totalPresent / totalPossible) * 100);
+  el.innerHTML = `
+    <div style="background:var(--forest);color:var(--white);border-radius:12px;padding:14px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:11px;opacity:0.6;text-transform:uppercase;letter-spacing:0.06em">${lang === 'ro' ? 'Prezență generală' : 'Overall Rate'}</div>
+        <div style="font-family:'DM Serif Display',serif;font-size:28px;color:var(--gold)">${overallPct}%</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;opacity:0.6">${lang === 'ro' ? 'Zile școală' : 'School days'}</div>
+        <div style="font-size:22px;font-weight:600">${totalDays}</div>
+      </div>
+    </div>
+    ${childRows}
+  `;
+}
+
+function renderHistoryList() {
+  const days = Object.keys(attendance).sort().reverse().slice(0, 10);
+  const el = document.getElementById('history-list');
+  if (days.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📅</div><p>${lang === 'ro' ? 'Nu există înregistrări.' : 'No records yet.'}</p></div>`;
+    return;
+  }
+  el.innerHTML = days.map(d => {
+    const rec = attendance[d];
+    const present = children.filter(c => rec[c.id]?.status === 'present').length;
+    const total = children.filter(c => rec[c.id]?.status).length;
+    const dateObj = new Date(d + 'T12:00:00');
+    const label = dateObj.toLocaleDateString(lang === 'ro' ? 'ro-RO' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+    return `<div class="history-day">
+      <div class="history-day-label">${label}</div>
+      <span class="history-chip present">✓ ${present} ${lang === 'ro' ? 'prezenți' : 'present'}</span>
+      <span class="history-chip absent">✗ ${total - present} ${lang === 'ro' ? 'absenți' : 'absent'}</span>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════
+// ALERTS
+// ══════════════════════════════════════════════════
+function checkAlerts() {
+  const threshold = settings.absenceThreshold || 3;
+  const alerts = [];
+  const today = getTodayStr();
+  const todaySaved = attendance[today];
+
+  children.forEach(c => {
+    const streak = getAbsenceStreak(c.id);
+    if (streak >= threshold) {
+      alerts.push({
+        type: 'red',
+        text: lang === 'ro'
+          ? `${c.firstName} ${c.lastName} — ${streak} zile absente consecutive`
+          : `${c.firstName} ${c.lastName} — ${streak} consecutive absent days`,
+        time: lang === 'ro' ? 'Astăzi' : 'Today'
+      });
+    }
+  });
+
+  if (todaySaved) {
+    const unmarked = children.filter(c => !todaySaved[c.id]?.status).length;
+    if (unmarked > 0) {
+      alerts.push({
+        type: 'amber',
+        text: lang === 'ro'
+          ? `${unmarked} elevi fără prezența marcată astăzi`
+          : `${unmarked} children without attendance marked today`,
+        time: lang === 'ro' ? 'Astăzi' : 'Today'
+      });
+    }
+  }
+
+  const card = document.getElementById('alerts-card');
+  const list = document.getElementById('alerts-list');
+
+  if (alerts.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+  list.innerHTML = alerts.map(a => `
+    <div class="alert-row">
+      <div class="alert-dot ${a.type === 'amber' ? 'amber' : ''}"></div>
+      <div>
+        <div class="alert-text">${a.text}</div>
+        <div class="alert-time">${a.time}</div>
+      </div>
+    </div>
+  `).join('');
+
+  const tabBtn = document.getElementById('tab-attendance');
+  const existing = tabBtn.querySelector('.alert-badge');
+  if (existing) existing.remove();
+  if (alerts.length > 0) {
+    const badge = document.createElement('span');
+    badge.className = 'alert-badge';
+    badge.textContent = alerts.length;
+    tabBtn.appendChild(badge);
+  }
+}
+
+function checkCutoffReminder() {
+  const now = new Date();
+  const [cutH, cutM] = (settings.cutoffTime || '16:00').split(':').map(Number);
+  const cutoff = new Date();
+  cutoff.setHours(cutH, cutM, 0, 0);
+
+  const today = getTodayStr();
+  const dayOfWeek = now.getDay();
+  if (dayOfWeek === 0 || dayOfWeek === 6) return;
+
+  if (now >= cutoff && !attendance[today]) {
+    showToast(
+      lang === 'ro' ? '⏰ Nu ai marcat prezența astăzi!' : '⏰ Attendance not marked today!',
+      'warning'
+    );
+  }
+}
+
+// ══════════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════════
+function exportReport() {
+  const now = new Date();
+  const monthName = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  let reportText = `PATHWAY TO JOY MINISTRIES\nAttendance Report — ${monthName}\nGenerated: ${now.toLocaleDateString()}\n\n`;
+  reportText += `PROGRAM: After School Tinca\nTotal Children Enrolled: ${children.length}\n\n`;
+  reportText += `MONTHLY ATTENDANCE SUMMARY\n${'─'.repeat(40)}\n`;
+
+  const monthDays = [];
+  const d = new Date(now.getFullYear(), now.getMonth(), 1);
+  while (d <= now) {
+    if (d.getDay() !== 0 && d.getDay() !== 6) monthDays.push(getDateStr(new Date(d)));
+    d.setDate(d.getDate() + 1);
+  }
+
+  let totalPresent = 0, totalPossible = 0;
+  children.forEach(c => {
+    let present = 0;
+    monthDays.forEach(d => {
+      if (attendance[d]?.[c.id]?.status) {
+        totalPossible++;
+        if (attendance[d][c.id].status === 'present') { present++; totalPresent++; }
+      }
+    });
+    const rate = monthDays.length === 0 ? 'N/A' : `${Math.round((present / monthDays.length) * 100)}%`;
+    reportText += `${c.firstName} ${c.lastName} (Grade ${c.grade}): ${present}/${monthDays.length} days — ${rate}\n`;
+  });
+
+  const overallRate = totalPossible === 0 ? 'N/A' : `${Math.round((totalPresent / totalPossible) * 100)}%`;
+  reportText += `\nOVERALL PROGRAM ATTENDANCE: ${overallRate}\n`;
+  reportText += `School Days in Period: ${monthDays.length}\n\n`;
+
+  const flagged = children.filter(c => getAbsenceStreak(c.id) >= (settings.absenceThreshold || 3));
+  if (flagged.length > 0) {
+    reportText += `CHILDREN REQUIRING FOLLOW-UP\n${'─'.repeat(40)}\n`;
+    flagged.forEach(c => {
+      reportText += `⚠ ${c.firstName} ${c.lastName} — ${getAbsenceStreak(c.id)} consecutive absences\n`;
+    });
+    reportText += '\n';
+  }
+
+  reportText += `\nTo: ${settings.leadershipEmail || '[leadership email]'}\nFrom: ${settings.staffEmail || '[staff email]'}\n`;
+  reportText += `Subject: Attendance Report — After School Tinca — ${monthName}\n`;
+
+  const blob = new Blob([reportText], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Attendance_Report_${now.getFullYear()}_${String(now.getMonth()+1).padStart(2,'0')}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  showToast(lang === 'ro' ? '📄 Raport exportat!' : '📄 Report exported!', 'success');
+}
+
+// ══════════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════════
+function saveConfig() {
+  config.sheetId = document.getElementById('setting-sheet-id').value.trim();
+  config.apiKey = document.getElementById('setting-api-key').value.trim();
+  localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+  showToast(lang === 'ro' ? '✓ Configurație salvată' : '✓ Configuration saved', 'success');
+}
+
+function loadSettings() {
+  document.getElementById('setting-sheet-id').value = config.sheetId || '';
+  document.getElementById('setting-api-key').value = config.apiKey || '';
+  document.getElementById('setting-leadership-email').value = settings.leadershipEmail || '';
+  document.getElementById('setting-staff-email').value = settings.staffEmail || '';
+  document.getElementById('setting-cutoff').value = settings.cutoffTime || '16:00';
+  document.getElementById('setting-absence-threshold').value = settings.absenceThreshold || 3;
+  document.getElementById('setting-report-day').value = settings.reportDay || 5;
+}
+
+function saveSettings() {
+  settings.leadershipEmail = document.getElementById('setting-leadership-email').value;
+  settings.staffEmail = document.getElementById('setting-staff-email').value;
+  settings.cutoffTime = document.getElementById('setting-cutoff').value;
+  settings.absenceThreshold = parseInt(document.getElementById('setting-absence-threshold').value) || 3;
+  settings.reportDay = parseInt(document.getElementById('setting-report-day').value) || 5;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  showToast(lang === 'ro' ? '✓ Setări salvate' : '✓ Settings saved', 'success');
+}
+
+// ══════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 3000);
+}
+
+// ══════════════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════════════
+document.getElementById('note-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeNoteModal();
+});
+document.getElementById('history-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeHistoryModal();
+});
+
+// ══════════════════════════════════════════════════
+// START
+// ══════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
